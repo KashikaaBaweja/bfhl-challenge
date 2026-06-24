@@ -1,41 +1,31 @@
-# Chitkara BFHL Challenge
+# BFHL Hierarchy Analyzer
 
-Full-stack monorepo for the Chitkara Full Stack Engineering Challenge (Round 1).
+Full-stack submission for the Chitkara Full Stack Engineering Challenge (Round 1).
 
 ## Project Structure
 
 ```
 /
-├── backend/          # Express.js REST API
-│   ├── server.js
-│   ├── processor.js
+├── backend/
+│   ├── server.js        # Express API + identity fields
+│   ├── processor.js     # Validation, trees, cycles, summary
 │   └── package.json
-├── frontend/         # Plain HTML/CSS/JS SPA
-│   ├── index.html
-│   ├── styles.css
-│   ├── app.js
-│   └── config.js
+├── frontend/
+│   └── index.html       # Single-file SPA (HTML + CSS + JS)
 ├── package.json
 └── README.md
 ```
 
-## Quick Start (Local)
-
-### 1. Install dependencies
+## Setup
 
 ```bash
+cd Bajaj-Project
 npm run install:all
 ```
 
-### 2. Update your identity fields
+## Run Locally
 
-Edit `backend/server.js` and replace:
-
-- `user_id` → `fullname_ddmmyyyy` (example: `johndoe_17091999`)
-- `email_id` → your college email
-- `college_roll_number` → your roll number
-
-### 3. Start the API
+### 1. Start the backend
 
 ```bash
 npm start
@@ -43,27 +33,38 @@ npm start
 
 API runs at `http://localhost:3000`
 
-### 4. Open the frontend
+### 2. Serve the frontend
 
-Serve the frontend locally, for example:
+In a new terminal:
 
 ```bash
 npx serve frontend
 ```
 
-Then open the printed URL in your browser.
+Open the URL shown in the terminal.
 
-For local testing, keep `frontend/config.js` as:
+### 3. Test in the browser
 
-```js
-window.API_BASE_URL = "http://localhost:3000";
+1. Open the frontend URL
+2. Click **Load Sample**
+3. Click **Submit**
+4. Confirm the response matches the verification example below
+
+## API Documentation
+
+### `GET /`
+
+Health check endpoint.
+
+```bash
+curl http://localhost:3000/
 ```
-
-## API
 
 ### `POST /bfhl`
 
-**Request**
+**Headers:** `Content-Type: application/json`
+
+**Request body:**
 
 ```json
 {
@@ -71,54 +72,116 @@ window.API_BASE_URL = "http://localhost:3000";
 }
 ```
 
-**Response includes**
+**Response:**
 
-- Identity fields (`user_id`, `email_id`, `college_roll_number`)
-- `hierarchies` — tree/cycle analysis per connected group
-- `invalid_entries` — malformed inputs
-- `duplicate_edges` — repeated edges after the first occurrence
-- `summary` — `total_trees`, `total_cycles`, `largest_tree_root`
-
-## Deployment Checklist
-
-### Backend (Render / Railway / Vercel serverless / etc.)
-
-1. Deploy the `backend` folder as a Node.js app
-2. Set start command: `node server.js`
-3. Ensure CORS is enabled (already configured)
-4. Copy your hosted API base URL (example: `https://your-api.onrender.com`)
-
-### Frontend (Netlify / Vercel / GitHub Pages / etc.)
-
-1. Deploy the `frontend` folder as a static site
-2. Update `frontend/config.js`:
-
-```js
-window.API_BASE_URL = "https://your-api.onrender.com";
+```json
+{
+  "user_id": "kashika_02082005",
+  "email_id": "bawejakashikaa@gmail.com",
+  "college_roll_number": "2310991949",
+  "hierarchies": [
+    {
+      "root": "A",
+      "tree": { "A": { "B": { "D": {} }, "C": {} } },
+      "depth": 3
+    }
+  ],
+  "invalid_entries": [],
+  "duplicate_edges": [],
+  "summary": {
+    "total_trees": 1,
+    "total_cycles": 0,
+    "largest_tree_root": "A"
+  }
+}
 ```
 
-3. Redeploy frontend after updating the API URL
+**Rules:**
+
+- Valid edge: single uppercase letter `->` single uppercase letter (`A->B`)
+- Cyclic groups: `{ "root": "X", "tree": {}, "has_cycle": true }` with no `depth`
+- Non-cyclic trees: `{ "root": "A", "tree": {...}, "depth": N }` with no `has_cycle`
+- CORS is enabled for all origins
+
+## Deploy Backend (Render)
+
+1. Push this repo to a public GitHub repository
+2. Go to [render.com](https://render.com) and sign in with GitHub
+3. Click **New +** → **Web Service**
+4. Connect your repository
+5. Configure:
+   - **Root Directory:** `backend`
+   - **Build Command:** `npm install`
+   - **Start Command:** `node server.js`
+6. Deploy and copy your URL, e.g. `https://bfhl-challenge.onrender.com`
+
+Test deployed API:
+
+```bash
+curl -X POST https://YOUR-RENDER-URL.onrender.com/bfhl \
+  -H "Content-Type: application/json" \
+  -d '{"data":["A->B","A->C"]}'
+```
+
+## Deploy Frontend (Netlify)
+
+1. Open `frontend/index.html`
+2. Change the first line inside the `<script>` block:
+
+```js
+const API_URL = "https://YOUR-RENDER-URL.onrender.com";
+```
+
+3. Go to [app.netlify.com/drop](https://app.netlify.com/drop)
+4. Drag the `frontend` folder onto the page
+5. Copy your Netlify URL
+
+## Deploy Frontend (Vercel)
+
+1. Update `API_URL` in `frontend/index.html`
+2. Go to [vercel.com](https://vercel.com) → **Add New Project**
+3. Import your GitHub repo
+4. Set **Root Directory** to `frontend`
+5. Deploy
+
+## Verification Example
+
+**Input:**
+
+```json
+["A->B","A->C","B->D","C->E","E->F","X->Y","Y->Z","Z->X","P->Q","Q->R","G->H","G->H","G->I","hello","1->2","A->"]
+```
+
+**Expected output:**
+
+- `hierarchies`: 4 items — A (depth 4), X (cycle), P (depth 3), G (depth 2)
+- `invalid_entries`: `["hello","1->2","A->"]`
+- `duplicate_edges`: `["G->H"]`
+- `summary`: `{ "total_trees": 3, "total_cycles": 1, "largest_tree_root": "A" }`
+
+Run backend test:
+
+```bash
+cd backend
+node -e "const {processData}=require('./processor'); console.log(JSON.stringify(processData(['A->B','A->C','B->D','C->E','E->F','X->Y','Y->Z','Z->X','P->Q','Q->R','G->H','G->H','G->I','hello','1->2','A->']).summary,null,2))"
+```
 
 ## Submission
 
-Submit these three URLs in the official form:
+Submit these three URLs:
 
-1. **Hosted API base URL** — evaluator calls `<your-api-url>/bfhl`
-2. **Hosted frontend URL**
-3. **Public GitHub repository URL**
+| Item | URL |
+|------|-----|
+| Hosted API | `https://your-app.onrender.com` |
+| Hosted frontend | `https://your-app.netlify.app` |
+| GitHub repo | `https://github.com/KashikaaBaweja/bfhl-challenge` |
 
-## What You Must Do
+## Identity
 
-1. Replace identity placeholders in `backend/server.js`
-2. Push this repo to a **public GitHub repository**
-3. Host backend and frontend on any provider (Render + Netlify is a common combo)
-4. Point frontend `config.js` to your live API URL
-5. Test with the sample input in the UI before submitting
-6. Submit all three URLs in the challenge form
+Configured in `backend/server.js`:
 
-## Notes
-
-- API must respond in under 3 seconds for up to 50 nodes
-- Do not hardcode responses; logic is fully dynamic
-- Valid edge format: single uppercase letters with `->` (example: `A->B`)
-# bfhl-challenge
+```js
+user_id: "kashika_02082005"
+email_id: "bawejakashikaa@gmail.com"
+college_roll_number: "2310991949"
+```

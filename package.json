@@ -1,0 +1,14 @@
+{
+  "name": "chitkara-bfhl-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chitkara Full Stack Engineering Challenge - BFHL REST API",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node backend/server.js",
+    "install:all": "npm install && cd backend && npm install"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
