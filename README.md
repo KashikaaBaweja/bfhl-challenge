@@ -77,7 +77,7 @@ curl http://localhost:3000/
 ```json
 {
   "user_id": "kashika_02082005",
-  "email_id": "bawejakashikaa@gmail.com",
+  "email_id": "kashika1949.be23@chitkara.edu.in",
   "college_roll_number": "2310991949",
   "hierarchies": [
     {
@@ -182,6 +182,6 @@ Configured in `backend/server.js`:
 
 ```js
 user_id: "kashika_02082005"
-email_id: "bawejakashikaa@gmail.com"
+email_id: "kashika1949.be23@chitkara.edu.in"
 college_roll_number: "2310991949"
 ```
